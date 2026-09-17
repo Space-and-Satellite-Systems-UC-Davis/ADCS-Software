@@ -13,10 +13,16 @@
 #ifndef VIRTUAL_LOGGERS_H
 #define VIRTUAL_LOGGERS_H
 
+#include "../data_management/lfs_config.h"
 #include "adcs_math/vector.h"
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
+
+// Every row of a log file is padded to the same width so that readRecord() can
+// seek straight to a row instead of scanning for newlines.
+#define LOG_TS_WIDTH 19  // YYYY-MM-DD_HH-MM-SS
+#define LOG_NUM_WIDTH 13 // "%13.5e", wide enough for any finite double
+#define LOG_ROW_MAX 155  // the largest row_size of any file_tag
 
 typedef struct {
     int year;
@@ -54,14 +60,14 @@ typedef struct {
 /**
  * @brief Create and open the file for logging
  *
- * @param fd file descriptor
- * @param position positsion of file pointer
+ * @param file littlefs file handle
+ * @param row index of the next row readRecord() will return
  * @param row_size the size of each row (uniform across the file)
  * @param header A tag denoting which kind of log file
  */
 typedef struct {
-    int fd;
-    int position;
+    lfs_file_t file;
+    uint32_t row;
     size_t row_size;
     file_tag header;
 } LOG_FILE;
@@ -72,6 +78,9 @@ typedef struct {
  * @param name name of the file
  * @param tag A tag denoting which kind of log file this is
  *
+ * @note Only one log file may be open at a time. Returns NULL if one already
+ *       is, or if the filesystem rejects the open.
+ *
  * @return a LOG_FILE pointer
  */
 LOG_FILE *createFile(char *name, file_tag tag);
@@ -80,6 +89,9 @@ LOG_FILE *createFile(char *name, file_tag tag);
  * @brief open the file for logging
  *
  * @param name name of the file
+ *
+ * @note Only one log file may be open at a time. Returns NULL if one already
+ *       is, if the file is missing, or if its header row is unrecognized.
  *
  * @return a LOG_FILE pointer
  */
@@ -141,6 +153,9 @@ void logRecord(LOG_FILE *file, void *record);
  *
  * @param file LOG_FILE pointer
  *
+ * @note The returned pointer refers to a shared static buffer that the next
+ *       readHeader() or readRecord() call overwrites. It is not terminated.
+ *
  * @return Byte buffer storing contents of the file
  */
 uint8_t *readHeader(LOG_FILE *file);
@@ -150,12 +165,20 @@ uint8_t *readHeader(LOG_FILE *file);
  *
  * @param file LOG_FILE pointer
  *
+ * @note The returned pointer refers to a shared static buffer that the next
+ *       readHeader() or readRecord() call overwrites. It is not terminated.
+ *       Returns NULL once every row has been read.
+ *
  * @return Byte buffer storing contents of the file
  */
 uint8_t *readRecord(LOG_FILE *file);
 
 /**
  * @brief List the log files currently in the file system
+ *
+ * @note The returned pointer refers to a shared static buffer that the next
+ *       lsRecord() call overwrites. The listing is truncated if it does not
+ *       fit.
  *
  * @return string of the list of log files
  */
