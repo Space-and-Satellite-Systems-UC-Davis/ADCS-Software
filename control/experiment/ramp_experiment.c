@@ -35,6 +35,7 @@ run_ramp_experiment_status ramp_experiment()
         vi_enter_critical();
         if (vi_task_has_restarted()) {
             // Return to Schedulers to restart ramp_experiment
+            vi_exit_critical();
             return RUN_RAMP_EXPERIMENT_HAS_RESTARTED;
         }
 
@@ -42,6 +43,7 @@ run_ramp_experiment_status ramp_experiment()
 
         command_status = vi_hdd_command(Hdd, command);
         if (command_status == HDD_COMMAND_FAILURE) {
+            vi_exit_critical();
             return RUN_RAMP_EXPERIMENT_COMMAND_FAILURE;
         }
 
