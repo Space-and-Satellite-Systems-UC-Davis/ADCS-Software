@@ -8,63 +8,19 @@
  */
 
 #include "ADCS.h"
-#include "adcs_math/sensors.h"
 #include "adcs_math/vector.h"
 #include "control/detumble/detumble.h"
 #include "control/experiment/PID_experiment.h"
 #include "control/experiment/determination_experiment.h"
 #include "control/experiment/ramp_experiment.h"
-#include "adcs_math/sensors.h"
 #include "determination/determination.h"
 #include "virtual_intellisat.h"
 
 #include <stdbool.h>
 
-adcs_main_status detumbleEX(vec3 needle, uint64_t minTime, uint64_t maxTime);
-
-void ADCS_DETUMBLING_MODE (void *pvParameters)
-{
-    for (;;)
-        detumbleEX((vec3){ 0, 0, 0 }, 0, 3600);
-}
-
-void ADCS_INITIAL_DETUMBLING_MODE (void *pvParameters)
-{
-    for (;;)
-        detumbleEX((vec3){ 0, 0, 0 }, 3600, 36000);
-}
-
-// note ADCS_COILS_TESTING is not included here, see OG thing below
-
-void ADCS_HDD_EXP_ANGVEL_MODE (void *pvParamters)
-{
-    for (;;)
-        PID_experiment(0, 0);
-}
-
-void ADCS_HDD_EXP_TRIAD_MODE (void *pvParameters)
-{
-    for (;;)
-        determination_experiment();
-}
-
-void ADCS_HDD_EXP_RAMP_MODE (void *pvParameters)
-{
-    for (;;)
-        ramp_experiment();
-}
-
-// note testing modes are not included here either, see below for OG
-
-void ADCS_ROTISSERIE_MODE (void *pvParameters)
-{
-    for (;;)
-        PID_experiment(.0872665, 1);
-}
-
 adcs_main_status detumbleEX(vec3 needle, uint64_t minTime, uint64_t maxTime)
 {
-    switch (detumble(needle, false, minTime, maxTime)) {
+    switch (detumble(needle, false, maxTime, minTime)) {
         case DETUMBLING_SUCCESS:
             return ADCS_MAIN_SUCCESS;
         case DETUMBLING_FAILURE_CURR_MILLIS:
@@ -92,9 +48,7 @@ adcs_main_status ADCS_MAIN(adcs_mode mode)
                 case DETUMBLING_SUCCESS:
                     break;
                 case DETUMBLING_FAILURE_CURR_MILLIS:
-                    // Do something
                 case DETUMBLING_FAILURE_MAGNETOMETER:
-                    // Do something
                 case DETUMBLING_FAILURE_IMU:
                     // Do something
                 case DETUMBLING_FAILURE_CONTROL_COILS:
@@ -133,18 +87,17 @@ adcs_main_status ADCS_MAIN(adcs_mode mode)
                 case PID_EXPERIMENT_ANGVEL_FAILURE:
                 case PID_EXPERIMENT_MILLIS_FAILURE:
                 case PID_EXPERIMENT_COMMAND_FAILURE:
+                case PID_EXPERIMENT_HAS_RESTARTED:
                     return ADCS_ROTISSERIE_ERR;
             }
-
-            return ADCS_MAIN_SUCCESS;
     }
+
+    return ADCS_MAIN_SUCCESS;
 }
 
 adcs_mode ADCS_recommend_mode()
 {
-    int iteration = vi_get_experiment_generation(); // Starts as true on
-                                                    // reboot
-    vi_increment_experiment_generation();
+    static int iteration = 0; // Starts as true on reboot
     adcs_mode mode;
 
     if (iteration == 0) {
@@ -158,35 +111,6 @@ adcs_mode ADCS_recommend_mode()
         mode = ADCS_HDD_EXP_ANGVEL;
     }
 
+    iteration++;
     return mode;
-}
-
-int ADCS_is_in_eclipse() { return is_in_eclipse(); }
-
-adcs_get_attitude_status ADCS_get_attitude(mat3 *attitude)
-{
-    determination_status det_status = determination(attitude);
-    switch (det_status) {
-        case DET_SUCCESS:
-            return GET_ATTITUDE_SUCCESS;
-        case DET_NO_TLE:
-            return GET_ATTITUDE_NO_TLE;
-        case DET_POS_LOOKUP_ERROR:
-            return GET_ATTITUDE_POS_LOOKUP_ERROR;
-        case DET_IGRF_TIME_ERROR:
-            return GET_ATTITUDE_IGRF_TIME_ERROR;
-        case DET_TRIAD_ERROR:
-            return GET_ATTITUDE_TRIAD_ERROR;
-        case DET_EPOCH_FAILURE:
-            return GET_ATTITUDE_EPOCH_FAILURE;
-        case DET_MAG_FAILURE:
-            return GET_ATTITUDE_MAG_FAILURE;
-        case DET_CSS_FAILURE:
-            return GET_ATTITUDE_CSS_FAILURE;
-    }
-}
-
-vi_choice ADCS_get_sensor_alteration(vi_sensor sensor){
-    int generation = vi_get_experiment_generation();
-    return sensor_pair_choice(sensor, generation);
 }

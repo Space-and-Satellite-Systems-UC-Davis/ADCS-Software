@@ -1,10 +1,10 @@
-#ifndef LOGGING_RECORDS_H
-#define LOGGING_RECORDS_H
+#pragma once
 
 #include <stdint.h>
 
 #include "ADCS.h"
 #include "adcs_math/matrix.h"
+
 
 /**
  *  Tagged structs for all data DOWNLINKED from REALOP
@@ -57,7 +57,7 @@ typedef struct __attribute__((packed)) {
     uint8_t temp_nx;
     uint8_t temp_py;
     uint8_t temp_ny;
-    adcs_err error_msg[ADCS_ERROR_LOG_SIZE];
+    uint8_t error_msg;
     mat3 attitude; // TODO: convert to euler angles
     unsigned int is_in_eclipse : 1;
 } log_record_idle;
@@ -97,16 +97,17 @@ typedef struct __attribute__((packed)) {
     float hdd_output_1;
 } log_record_experiment_continue;
 
+
 /**
  *  Tagged structs for all data UPLINKED to REALOP
  */
 typedef enum {
     WHEREAMI_UPLINK_RECORD = 0,
-    CSS_CALIBRATION_UPLINK_RECORD = 1,
-    MAG_CALIBRATION_UPLINK_RECORD = 2,
-    IMU_CALIBRATION_UPLINK_RECORD = 3,
-    PID_CALIBRATION_UPLINK_RECORD = 4,
-    ENABLE_SENSOR_UPLINK_RECORD = 5
+    CSS_CALIBRATION_UPLINK_RECORD = 0,
+    MAG_CALIBRATION_UPLINK_RECORD = 0,
+    IMU_CALIBRATION_UPLINK_RECORD = 0,
+    PID_CALIBRATION_UPLINK_RECORD = 0,
+    ENABLE_SENSOR_UPLINK_RECORD = 0
 } uplink_record_tag;
 
 typedef struct __attribute__((packed)) {
@@ -210,4 +211,3 @@ typedef struct __attribute__((packed)) {
     unsigned int coil_z : 1;
 } uplink_record_sensor_enable;
 
-#endif // LOGGING_RECORDS_H

@@ -1,4 +1,4 @@
-#include "PID_experiment.h"
+#include "control/experiment/PID_experiment.h"
 #include "adcs_math/sensors.h"
 #include "virtual_intellisat.h"
 #include "virtual_rtos.h"
@@ -13,8 +13,8 @@
 PID_status PID_experiment(double target, int infinite)
 {
 
-    vi_sensor imu = makeSensor(IMU, One, PX);
-    vi_sensor hdd = makeSensor(HDD, One, PX);
+    vi_sensor imu = makeSensor(IMU, ONE, PX);
+    vi_sensor hdd = makeSensor(HDD, ONE, PX);
 
     vec3 angVel_curr = undefined_vec3;
     vec3 angVel_prev = undefined_vec3;
@@ -50,14 +50,19 @@ PID_status PID_experiment(double target, int infinite)
         vi_enter_critical();
         if (vi_task_has_restarted()) {
             // Return to Schedulers to restart Detumbling
+            vi_exit_critical();
             return PID_EXPERIMENT_HAS_RESTARTED;
         }
 
-        if (getIMU(imu, angVel_prev, &angVel_curr))
+        if (getIMU(imu, angVel_prev, &angVel_curr)) {
+            vi_exit_critical();
             return PID_EXPERIMENT_ANGVEL_FAILURE;
+        }
         // Get the current time (Virtual Intellisat)
-        if (vi_get_curr_millis(&curr_millis))
+        if (vi_get_curr_millis(&curr_millis)) {
+            vi_exit_critical();
             return PID_EXPERIMENT_MILLIS_FAILURE;
+        }
 
         // PLug it into the control function
         throttle +=
@@ -65,18 +70,20 @@ PID_status PID_experiment(double target, int infinite)
 
         // Clamp the output
         if (throttle >= 0) {
-            hdd.choice = One;
+            hdd.choice = ONE;
             if (throttle > 2.5)
                 throttle = 2.5;
         } else {
-            hdd.choice = Two;
+            hdd.choice = TWO;
             if (throttle < -2.5)
                 throttle = -2.5;
         }
 
         // Take output and plug it into HDD
-        if (vi_hdd_command(hdd, throttle) == HDD_COMMAND_FAILURE)
+        if (vi_hdd_command(hdd, throttle) == HDD_COMMAND_FAILURE) {
+            vi_exit_critical();
             return PID_EXPERIMENT_COMMAND_FAILURE;
+        }
 
         angVel_prev = angVel_curr;
 

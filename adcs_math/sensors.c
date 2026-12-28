@@ -18,7 +18,6 @@ const mat3 mag_to_body_transform = {
 const mat3 imu_to_body_transform = {
     1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0
 };
-
 vi_sensor makeSensor(vi_component component, vi_choice choice, vi_axis axis)
 {
     vi_sensor sensor;
@@ -31,13 +30,13 @@ vi_sensor makeSensor(vi_component component, vi_choice choice, vi_axis axis)
 vi_choice selectSensor(vi_sensor sensor, int generation)
 {
     // Sensor Alteration
-    sensor.choice = sensor_pair_choice(sensor, generation) == 1 ? One : Two;
+    sensor.choice = sensor_pair_choice(sensor, generation) == 1 ? ONE : TWO;
 
     // Logic to swap the sensor is the sensor is OFF
     sensor_status status;
     vi_get_sensor_status(sensor, &status);
     if (status == SENSOR_OFF)
-        sensor.choice = (sensor.choice == One) ? Two : One;
+        sensor.choice = (sensor.choice == ONE) ? TWO : ONE;
 
     return sensor.choice;
 }
@@ -113,22 +112,28 @@ getCSS_status getCSS(vi_sensor sensor, double prevVal, double *currVal)
 
 TIMESTAMP getTimeStamp()
 {
-    TIMESTAMP time;
+    TIMESTAMP time = { 0 };
 
+    // On a failed RTC read the zeroed struct is returned, so callers format a
+    // recognisably-bogus timestamp instead of whatever was on the stack.
     vi_get_epoch(&time.year, &time.month, &time.day, &time.hour, &time.minute,
                  &time.second);
 
     return time;
 }
 
+// Both of these return a pointer into a static buffer rather than onto the
+// stack, so the caller can use the result after the function returns. The
+// trade-off is that each call overwrites the previous result, and that they
+// are not reentrant -- fine here, since only the single ADCS task calls them.
+
 char *getTimeString()
 {
+    static char timeString[TIMESTAMP_LEN];
     TIMESTAMP time = getTimeStamp();
-    char *timeString;
 
-    // Convert TIMESTAMP to string safely
-    // YYYY - MM - DD_HH - MM - SS
-    snprintf(timeString, TIMESTAMP_LEN, "%04d-%02d-%02d-%02d-%02d-%02d",
+    // YYYY-MM-DD_HH-MM-SS, matching the format virtual_loggers.h documents.
+    snprintf(timeString, sizeof(timeString), "%04d-%02d-%02d_%02d-%02d-%02d",
              time.year, time.month, time.day, time.hour, time.minute,
              time.second);
 
@@ -137,8 +142,8 @@ char *getTimeString()
 
 char *prependTimeStamp(char *fileType)
 {
-    char fileName[MAX_FILENAME];
-    snprintf(fileName, MAX_FILENAME, "%s_%s", getTimeString(), fileType);
+    static char fileName[MAX_FILENAME];
+    snprintf(fileName, sizeof(fileName), "%s_%s", getTimeString(), fileType);
     return fileName;
 }
 
@@ -151,8 +156,8 @@ int is_in_eclipse()
     double readingsTwo[6];
     double prevValOne = NAN, prevValTwo = NAN;
 
-    vi_sensor sensorOne = { CSS, One, PX };
-    vi_sensor sensorTwo = { CSS, Two, PX };
+    vi_sensor sensorOne = { CSS, ONE, PX };
+    vi_sensor sensorTwo = { CSS, TWO, PX };
 
     for (int face = PX; face <= NZ; face++) {
 
@@ -250,8 +255,8 @@ vi_choice sensor_pair_choice(vi_sensor sensor, int generation)
     }
 
     if ((alternations[generation % 256] | (1 << mask)) != 0) {
-        return Two;
+        return TWO;
     } else {
-        return One;
+        return ONE;
     }
 }

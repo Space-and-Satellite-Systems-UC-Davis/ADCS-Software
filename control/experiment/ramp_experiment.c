@@ -13,7 +13,7 @@ run_ramp_experiment_status ramp_experiment()
     ramp_controller controller;
     uint64_t t0;
 
-    vi_sensor Hdd = makeSensor(HDD, One, PX);
+    vi_sensor Hdd = makeSensor(HDD, ONE, PX);
     vi_hdd_command_status command_status;
     vi_get_curr_millis_status millis_status = vi_get_curr_millis(&t0);
     if (millis_status == GET_CURR_MILLIS_FAILURE) {
@@ -35,6 +35,7 @@ run_ramp_experiment_status ramp_experiment()
         vi_enter_critical();
         if (vi_task_has_restarted()) {
             // Return to Schedulers to restart ramp_experiment
+            vi_exit_critical();
             return RUN_RAMP_EXPERIMENT_HAS_RESTARTED;
         }
 
@@ -42,6 +43,7 @@ run_ramp_experiment_status ramp_experiment()
 
         command_status = vi_hdd_command(Hdd, command);
         if (command_status == HDD_COMMAND_FAILURE) {
+            vi_exit_critical();
             return RUN_RAMP_EXPERIMENT_COMMAND_FAILURE;
         }
 

@@ -4,30 +4,27 @@
 #include "adcs_math/vector.h"
 #include "determination/determination.h"
 
+// TODO: HDD alternation? (Update: rn it's defaulted to VI_HDD1)
+
 determination_exp_status determination_experiment()
 {
-    int generation = vi_get_experiment_generation();
-    vi_sensor hdd =
-        makeSensor(HDD, selectSensor(makeSensor(HDD, One, PZ), generation), PZ);
     mat3 prevAttitude;
     mat3 currAttitude;
+    vec3 sun;
+    vi_sensor hdd = makeSensor(HDD, ONE, PX);
 
-    switch (determination(&prevAttitude)) {
-        case DET_NO_TLE:
-        case DET_POS_LOOKUP_ERROR:
-        case DET_IGRF_TIME_ERROR:
-        case DET_TRIAD_ERROR:
-        case DET_EPOCH_FAILURE:
-        case DET_MAG_FAILURE:
-        case DET_CSS_FAILURE:
-            return DETERMINATION_EXPERIMENT_DETERMINATION_FAILURE;
-        case DET_SUCCESS:
-            break;
-    }
+    // Get current generation for sensor alternation
+    // int generation = vi_get_experiment_generation();
 
-    // Assuming initial angular velocity is 0.
-    // This is a fair assumption since we detumble regularly, and
-    // our maximum expected angular rate isn't very high anyway.
+    // TODO: default values for now, waiting for sun sensors to implement
+    // get_sun
+    sun.x = 0;
+    sun.y = 0;
+    sun.z = 0;
+
+    determination(&prevAttitude);
+
+    // TODO: generalizing initial angular velocity as 0; might have to fix
     int angvel_z = 0;
 
     // Get the current time (Virtual Intellisat)
@@ -49,24 +46,21 @@ determination_exp_status determination_experiment()
         vi_enter_critical();
         if (vi_task_has_restarted()) {
             // Return to Schedulers to restart Detumbling
+            vi_exit_critical();
             return DETERMINATION_EXPERIMENT_HAS_RESTARTED;
         }
 
-        switch (determination(&currAttitude)) {
-            case DET_NO_TLE:
-            case DET_POS_LOOKUP_ERROR:
-            case DET_IGRF_TIME_ERROR:
-            case DET_TRIAD_ERROR:
-            case DET_EPOCH_FAILURE:
-            case DET_MAG_FAILURE:
-            case DET_CSS_FAILURE:
-                return DETERMINATION_EXPERIMENT_DETERMINATION_FAILURE;
-            case DET_SUCCESS:
-                break;
-        }
+        // default values for now, waiting for sun sensors to implement get_sun
+        sun.x = 0;
+        sun.y = 0;
+        sun.z = 0;
+
+        determination(&currAttitude);
         // Get the current time (Virtual Intellisat)
-        if (vi_get_curr_millis(&curr_millis) == GET_CURR_MILLIS_FAILURE)
+        if (vi_get_curr_millis(&curr_millis) == GET_CURR_MILLIS_FAILURE) {
+            vi_exit_critical();
             return DETERMINATION_EXPERIMENT_MILLIS_FAILURE;
+        }
 
         int delta_t = get_delta_t(curr_millis, prev_millis);
 
@@ -80,8 +74,10 @@ determination_exp_status determination_experiment()
             PID_command(target, zrotation, curr_millis, &controller);
 
         // Take output and plug it into HDD
-        if (vi_hdd_command(hdd, throttle) == HDD_COMMAND_FAILURE)
+        if (vi_hdd_command(hdd, throttle) == HDD_COMMAND_FAILURE) {
+            vi_exit_critical();
             return DETERMINATION_EXPERIMENT_HDD_COMMAND_FAILURE;
+        }
         prevAttitude = currAttitude;
         prev_millis = curr_millis;
 
