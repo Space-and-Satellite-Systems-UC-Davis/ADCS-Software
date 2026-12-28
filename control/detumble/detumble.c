@@ -12,9 +12,8 @@
 #include "control/detumble/bdot_control.h"
 #include "control/detumble/detumble_util.h"
 #include "virtual_intellisat.h"
+#include "virtual_rtos.h"
 #include "virtual_loggers.h"
-#include "virtual_ros.h"
-
 #include <math.h>
 
 detumble_status detumble(vec3 needle, bool isTesting, uint64_t maxTime,
@@ -35,10 +34,10 @@ detumble_status detumble(vec3 needle, bool isTesting, uint64_t maxTime,
     int generation = vi_get_detumbling_generation();
 
     // Declare the sensors
-    vi_sensor magnetometer = makeSensor(MAG, ONE, PX);
+    vi_sensor magnetometer = makeSensor(MAG, One, PX);
     magnetometer.choice = selectSensor(magnetometer, generation);
 
-    vi_sensor imu = makeSensor(IMU, ONE, PX);
+    vi_sensor imu = makeSensor(IMU, One, PX);
     imu.choice = selectSensor(imu, generation);
 
     // Open log file

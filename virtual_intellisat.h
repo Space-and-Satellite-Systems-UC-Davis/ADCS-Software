@@ -24,6 +24,8 @@
 
 #include <stdint.h>
 
+#include "determination/determination.h"
+
 
 /*################ SENSORS AND ACTUATORS ################*/
 
@@ -38,8 +40,8 @@ typedef enum {
 
 typedef enum {
     NSA = 0, //No Sensor Alternation
-	ONE = 1,
-	TWO = 2,
+	One = 1,
+	Two = 2,
 } vi_choice;
 
 typedef enum {
@@ -162,7 +164,6 @@ vi_get_curr_millis_status
 vi_get_curr_millis(
     uint64_t *curr_millis
 );
-
 
 typedef enum {
     GET_ANGVEL_SUCCESS,
@@ -420,6 +421,11 @@ int vi_get_determination_generation();
  */
 void vi_increment_determination_generation();
 
+/**
+ * @brief Get the number of experiments since last uplink.
+ */
+uint8_t vi_get_experiments_since_uplink();
+
 
 /*###################### OPERATIONS ######################*/
 
@@ -446,9 +452,7 @@ vi_delay_ms(
  *
  * @param string The string to print.
  */
-void vi_print (
-  const char *message, ...
-);
+void vi_print (const char *message);
 
 
 
@@ -507,3 +511,6 @@ vi_end_control_transaction();
 
 
 #endif//VIRTUAL_INTELLISAT_H
+
+
+
