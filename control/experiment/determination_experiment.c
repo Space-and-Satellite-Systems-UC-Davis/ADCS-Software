@@ -33,6 +33,7 @@ determination_exp_status determination_experiment()
     // Get the current time (Virtual Intellisat)
     uint64_t prev_millis = 0;
     uint64_t curr_millis = 0;
+
     if (vi_get_curr_millis(&prev_millis) == GET_CURR_MILLIS_FAILURE)
         return DETERMINATION_EXPERIMENT_MILLIS_FAILURE;
 
