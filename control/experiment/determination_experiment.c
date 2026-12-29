@@ -33,6 +33,7 @@ determination_exp_status determination_experiment()
     // Get the current time (Virtual Intellisat)
     uint64_t prev_millis = 0;
     uint64_t curr_millis = 0;
+
     if (vi_get_curr_millis(&prev_millis) == GET_CURR_MILLIS_FAILURE)
         return DETERMINATION_EXPERIMENT_MILLIS_FAILURE;
 
@@ -48,6 +49,7 @@ determination_exp_status determination_experiment()
         vi_enter_critical();
         if (vi_task_has_restarted()) {
             // Return to Schedulers to restart Detumbling
+            vi_exit_critical();
             return DETERMINATION_EXPERIMENT_HAS_RESTARTED;
         }
 
@@ -59,13 +61,16 @@ determination_exp_status determination_experiment()
             case DET_EPOCH_FAILURE:
             case DET_MAG_FAILURE:
             case DET_CSS_FAILURE:
+                vi_exit_critical();
                 return DETERMINATION_EXPERIMENT_DETERMINATION_FAILURE;
             case DET_SUCCESS:
                 break;
         }
         // Get the current time (Virtual Intellisat)
-        if (vi_get_curr_millis(&curr_millis) == GET_CURR_MILLIS_FAILURE)
+        if (vi_get_curr_millis(&curr_millis) == GET_CURR_MILLIS_FAILURE) {
+            vi_exit_critical();
             return DETERMINATION_EXPERIMENT_MILLIS_FAILURE;
+        }
 
         int delta_t = get_delta_t(curr_millis, prev_millis);
 
@@ -79,8 +84,10 @@ determination_exp_status determination_experiment()
             PID_command(target, zrotation, curr_millis, &controller);
 
         // Take output and plug it into HDD
-        if (vi_hdd_command(hdd, throttle) == HDD_COMMAND_FAILURE)
+        if (vi_hdd_command(hdd, throttle) == HDD_COMMAND_FAILURE) {
+            vi_exit_critical();
             return DETERMINATION_EXPERIMENT_HDD_COMMAND_FAILURE;
+        }
         prevAttitude = currAttitude;
         prev_millis = curr_millis;
 
