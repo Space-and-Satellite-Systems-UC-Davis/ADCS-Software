@@ -13,7 +13,6 @@
 #ifndef VIRTUAL_LOGGERS_H
 #define VIRTUAL_LOGGERS_H
 
-#include "../data_management/littlefs/lfs.h"
 #include "adcs_math/vector.h"
 #include "timestamp.h"
 
@@ -53,13 +52,11 @@ typedef struct {
 /**
  * @brief Create and open the file for logging
  *
- * @param file littlefs file handle
  * @param row index of the next row readRecord() will return
  * @param row_size the size of each row (uniform across the file)
  * @param header A tag denoting which kind of log file
  */
 typedef struct {
-    lfs_file_t file;
     uint32_t row;
     size_t row_size;
     file_tag header;
