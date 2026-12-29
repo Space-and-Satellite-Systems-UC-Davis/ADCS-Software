@@ -1,4 +1,5 @@
 #include "sensors.h"
+#include "matrix.h"
 
 #define MAX_RETRIES 3
 #define TIMESTAMP_LEN 20

@@ -61,6 +61,7 @@ determination_exp_status determination_experiment()
             case DET_EPOCH_FAILURE:
             case DET_MAG_FAILURE:
             case DET_CSS_FAILURE:
+                vi_exit_critical();
                 return DETERMINATION_EXPERIMENT_DETERMINATION_FAILURE;
             case DET_SUCCESS:
                 break;

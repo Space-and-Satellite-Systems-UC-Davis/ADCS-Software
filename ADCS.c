@@ -136,9 +136,9 @@ adcs_main_status ADCS_MAIN(adcs_mode mode)
                 case PID_EXPERIMENT_HAS_RESTARTED:
                     return ADCS_ROTISSERIE_ERR;
             }
-
-            return ADCS_MAIN_SUCCESS;
     }
+
+    return ADCS_MAIN_SUCCESS;
 }
 
 adcs_mode ADCS_recommend_mode()
