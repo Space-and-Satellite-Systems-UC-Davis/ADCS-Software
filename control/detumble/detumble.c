@@ -47,8 +47,8 @@ detumble_status detumble(vec3 needle, bool isTesting, uint64_t maxTime,
     startTime = curr_millis;
 
     // Open log file
-    LOG_FILE *file =
-        createFile(prependTimeStamp("detumbling.csv"), detumbleLOG);
+    vl_log_file *file =
+        vl_create_file(prependTimeStamp("detumbling.csv"), detumbleLOG);
     detumbleLOGdata data;
 
     detumble_status status = DETUMBLING_SUCCESS;
@@ -135,21 +135,21 @@ detumble_status detumble(vec3 needle, bool isTesting, uint64_t maxTime,
         vi_exit_critical();
 
         // Logged outside the critical section on purpose: when littlefs's cache
-        // fills, logRecord() writes through to the QSPI FLASH, and a block
+        // fills, vl_log_record() writes through to the QSPI FLASH, and a block
         // boundary means an erase. That is far too long to sit with interrupts
         // disabled.
-        logRecord(file, &data);
+        vl_log_record(file, &data);
 
         // In testing mode the loop is deliberately endless -- it only leaves
         // via a restart notification or a failure above, so DETUMBLING_SUCCESS
-        // is unreachable and closeFile() always reports why it stopped.
+        // is unreachable and vl_close_file() always reports why it stopped.
     } while (isTesting || keepDetumbling);
 
     // Increment generation on successful execution
     if (status == DETUMBLING_SUCCESS)
         vi_increment_detumbling_generation();
 
-    closeFile(file, exit_reason);
+    vl_close_file(file, exit_reason);
 
     return status;
 }
